@@ -8,62 +8,77 @@
 <meta property="og:title" content="Ishrar Islam, software engineer">
 <meta property="og:description" content=".NET and React systems, vision and forecasting models, and small games.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://ishrar436.github.io/Ishrar_Islam__Portfolio/assets/img/ishrar.webp">
-<meta name="theme-color" content="#95bede">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%2395bede' d='M0 0h32v32H0z'/><path fill='none' stroke='%230f1a26' stroke-width='4' d='M6 13V6h7M19 6h7v7M26 19v7h-7M13 26H6v-7'/></svg>">
+<meta property="og:image" content="https://ishrar436.github.io/Ishrar_Islam__Portfolio/assets/img/share.jpg">
+<meta name="theme-color" content="#070c18">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%237cc4ff' d='M0 0h32v32H0z'/><path fill='none' stroke='%23070c18' stroke-width='4' d='M6 13V6h7M19 6h7v7M26 19v7h-7M13 26H6v-7'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <a class="skip" href="#work">Skip to the work</a>
 
 <header class="nav">
   <a class="me" href="#top">Ishrar Islam</a>
   <nav aria-label="Sections">
-    <a href="#work">Work</a><a href="#research">Research</a><a href="#play">Play</a><a href="#about">About</a><a href="#contact">Contact</a>
+    <a href="#about">About</a><a href="#work">Work</a><a href="#research">Research</a><a href="#play">Play</a><a href="#contact">Contact</a>
   </nav>
 </header>
 
 <main id="top">
   <section class="hero">
-    <div class="photo" id="photo">
-      <div class="frame">
-        <img src="assets/img/ishrar.webp" width="832" height="1200" alt="Ishrar Islam in glasses and a cream denim jacket, sitting beside a blue wall" fetchpriority="high">
-        <div id="spots"></div>
-        <div class="box" id="box" aria-hidden="true"><b></b></div>
-      </div>
-    </div>
     <div class="intro">
-      <h1 id="name" aria-label="Ishrar Islam"><span>Ishrar</span> <span>Islam</span></h1>
+      <h1>Ishrar Islam</h1>
       <p class="lead">I'm a software engineer in Dhaka. I build .NET and React systems, train vision and forecasting models, and write small games.</p>
       <p class="acts"><a class="btn" href="#work">See my work</a><a class="btn line" data-link="cv">Open my CV</a></p>
-      <p class="hint">My photo runs like my road sign detector. Pick something it finds.</p>
     </div>
+    <div class="legend">
+      <p>Each point is one of my projects, and a line means two of them share technology. Drag to turn it, or pick a point to open it.</p>
+      <div id="lights" role="group" aria-label="Highlight a kind of project"></div>
+    </div>
+    <div class="tip" id="tip" aria-hidden="true"></div>
   </section>
 
-  <section class="match band" id="match">
-    <div>
-      <h2>Hiring? Check me against the job.</h2>
-      <p>Paste a job post, or type a few skills. You'll see what I've used and the projects that show it. It runs in your browser and sends nothing anywhere.</p>
+  <section class="about band" id="about">
+    <div class="photo" id="photo">
+      <img src="assets/img/ishrar.webp" width="832" height="1200" alt="Ishrar Islam in glasses and a cream denim jacket, sitting beside a blue wall">
+      <div id="spots"></div>
+      <div class="box" id="box" aria-hidden="true"><b></b></div>
     </div>
-    <div class="tool">
-      <label for="job">Job post or skills</label>
-      <textarea id="job" rows="4" placeholder="We need a developer with C#, REST APIs and SQL…"></textarea>
-      <div class="tries" id="tries"><span>Try one:</span></div>
-      <div id="result" aria-live="polite"></div>
+    <div class="bio">
+      <h2>I like problems that need both good software and good data.</h2>
+      <p>I'm a Computer Science and Engineering student at AIUB, majoring in Information Systems. I care about clean system design, well-normalised databases, and web platforms that put data to use.</p>
+      <p>The same interest runs through my research papers, my small game engines and my side experiments. I speak Bengali natively and English at an advanced level.</p>
+      <dl class="facts" id="facts"></dl>
+      <p class="hint">My photo runs like my road sign detector. Pick something it finds.</p>
     </div>
   </section>
 
   <section class="work band" id="work">
     <h2>Selected work</h2>
-    <div class="picks" id="picks"></div>
+    <div class="stack" id="picks"></div>
+  </section>
 
-    <div class="allhead"><h2 id="all">Every project</h2><div class="chips" id="chips" role="group" aria-label="Filter projects"></div></div>
-    <div class="index">
-      <ul id="list"></ul>
-      <div class="peek" id="peek" aria-hidden="true"></div>
+  <section class="every band" id="all">
+    <div class="allhead"><h2>Every project</h2><div class="chips" id="chips" role="group" aria-label="Filter projects"></div></div>
+    <ul class="grid" id="list"></ul>
+    <p class="more"><button class="btn line" id="more" type="button"></button></p>
+  </section>
+
+  <section class="band" id="match">
+    <div class="match">
+      <div>
+        <h2>Hiring? Check me against the job.</h2>
+        <p>Paste a job post, or type a few skills. You'll see what I've used and the projects that show it. It runs in your browser and sends nothing anywhere.</p>
+      </div>
+      <div class="tool">
+        <label for="job">Job post or skills</label>
+        <textarea id="job" rows="4" placeholder="We need a developer with C#, REST APIs and SQL…"></textarea>
+        <div class="tries" id="tries"><span>Try one:</span></div>
+        <div id="result" aria-live="polite"></div>
+      </div>
     </div>
   </section>
 
@@ -72,39 +87,39 @@
     <ol id="papers"></ol>
   </section>
 
+  <section class="band">
+    <h2>Skills and education</h2>
+    <dl id="skills"></dl>
+    <ul id="edu"></ul>
+  </section>
+
   <section class="play band" id="play">
     <div>
       <h2>Take a break, play Snake</h2>
       <p>I've written eight games in C# and C++. This is a browser version of one of them. It plays itself until you take over.</p>
       <p class="score">Score <b id="score">0</b> <span>Best <b id="best">0</b></span></p>
       <p><button class="btn" id="start" type="button">Take over</button></p>
-      <p class="hint" id="how">Arrow keys or WASD on a keyboard. Swipe on a phone.</p>
+      <p class="hint">Arrow keys or WASD on a keyboard. Swipe on a phone.</p>
     </div>
     <canvas id="snake" width="640" height="448" tabindex="0" aria-label="Snake game board"></canvas>
   </section>
-
-  <section class="about band" id="about">
-    <div class="bio">
-      <h2>About me</h2>
-      <p>I'm a Computer Science and Engineering student at AIUB, majoring in Information Systems. I like clean system design, well-normalised databases, and web platforms that put data to use.</p>
-      <p>The same interest runs through my research papers, my small game engines and my side experiments. I speak Bengali natively and English at an advanced level.</p>
-    </div>
-    <dl id="skills"></dl>
-    <ul id="edu"></ul>
-  </section>
 </main>
 
-<footer class="contact band" id="contact">
-  <h2>Let's build something</h2>
-  <a class="mail" data-link="email"></a>
-  <p><button class="btn" id="copy" type="button">Copy email</button><a class="btn line" data-link="phone"></a></p>
-  <p class="clock" id="clock"></p>
-  <nav aria-label="Profiles"><a data-link="github">GitHub</a><a data-link="linkedin">LinkedIn</a><a data-link="discord">Discord</a><a data-link="facebook">Facebook</a><a data-link="cv">CV</a></nav>
+<footer class="contact" id="contact">
+  <div class="band">
+    <h2>Let's build something</h2>
+    <a class="mail" data-link="email"></a>
+    <p><button class="btn" id="copy" type="button">Copy email</button><a class="btn line" data-link="phone"></a></p>
+    <p class="clock" id="clock"></p>
+    <nav aria-label="Profiles"><a data-link="github">GitHub</a><a data-link="linkedin">LinkedIn</a><a data-link="discord">Discord</a><a data-link="facebook">Facebook</a><a data-link="cv">CV</a></nav>
+  </div>
 </footer>
 
 <dialog id="card" aria-labelledby="cardname"></dialog>
 <noscript><p class="nojs">This page needs JavaScript to list the projects. You can see them all at <a href="https://github.com/Ishrar436">github.com/Ishrar436</a>.</p></noscript>
 <script src="js/data.js"></script>
 <script src="js/main.js"></script>
+<script src="js/three.min.js" defer></script>
+<script src="js/scene.js" defer></script>
 </body>
 </html>

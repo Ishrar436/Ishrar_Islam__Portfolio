@@ -3,9 +3,18 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const byName = n => PROJECTS.find(p => p.name === n);
+// Kinds of project: the label, and the colour of its points in the network.
+const CATS = { ml: ['Machine learning', '#4f9dff'], web: ['Web', '#3fe0c5'], dotnet: ['C#, .NET and Java', '#dbe6ff'], games: ['Games and graphics', '#ffb454'] };
+// A small network drawing for projects without a picture. The same name always gives the same drawing.
+const graph = name => {
+  let h = [...name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const r = () => (h = (h * 16807 + 11) % 2147483647) / 2147483647;
+  const p = [...Array(15)].map((_, i) => [(i % 5) * 68 + 24 + r() * 44, (i / 5 | 0) * 66 + 24 + r() * 40, 3 + r() * 6]);
+  const l = p.flatMap((a, i) => p.slice(i + 1).filter(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 92).map(b => `<path d="M${a[0].toFixed()} ${a[1].toFixed()}L${b[0].toFixed()} ${b[1].toFixed()}"/>`));
+  return `<svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${l.join('')}${p.map((a, i) => `<circle cx="${a[0].toFixed()}" cy="${a[1].toFixed()}" r="${a[2].toFixed(1)}"${i % 4 ? '' : ' class="on"'}/>`).join('')}</svg>`;
+};
 const pic = (p, lazy = true) => p.img
-  ? `<img src="assets/img/${p.img}" alt=""${lazy ? ' loading="lazy"' : ''}>`
-  : `<div class="noimg"><span>${esc(p.name)}</span><i>${esc(p.name.split(' ').map(w => w[0]).join(''))}</i></div>`;
+  ? `<img src="assets/img/${lazy && p.tile || p.img}" alt=""${lazy ? ' loading="lazy"' : ''}>`
+  : `<div class="noimg" style="--c:${CATS[p.cat][1]}">${graph(p.name)}</div>`;
 
 // ---------- links ----------
 document.querySelectorAll('[data-link]').forEach(a => {
@@ -14,27 +23,6 @@ document.querySelectorAll('[data-link]').forEach(a => {
   if (k === 'email' || k === 'phone') a.textContent = v;
   else { a.target = '_blank'; a.rel = 'noopener'; }
 });
-
-// ---------- name: letters widen near the pointer ----------
-const letters = [];
-document.querySelectorAll('#name span').forEach(s => {
-  s.innerHTML = [...s.textContent].map(c => `<i aria-hidden="true">${c}</i>`).join('');
-  letters.push([...s.children]);
-});
-const relax = () => letters.flat().forEach(l => l.style.fontStretch = '');
-if (!calm) {
-  $('#name').addEventListener('pointermove', e => {
-    letters.forEach(row => {
-      const r = row[0].parentNode.getBoundingClientRect();
-      const near = Math.max(0, 1 - Math.abs(e.clientY - (r.top + r.height / 2)) / r.height);
-      row.forEach(l => {
-        const b = l.getBoundingClientRect(), d = Math.abs(e.clientX - (b.left + b.width / 2)) / r.height;
-        l.style.fontStretch = Math.round(100 + near * (d < 1 ? 25 - 45 * d : -20)) + '%';
-      });
-    });
-  });
-  $('#name').addEventListener('pointerleave', relax);
-}
 
 // ---------- photo detector: x, y, w, h in % of the photo ----------
 const SPOTS = [
@@ -50,7 +38,7 @@ const spots = [...$('#spots').children], box = $('#box');
 let cur = 0;
 const aim = i => {
   cur = i; box.style.cssText = place(SPOTS[i].at) + ';opacity:1';
-  box.firstChild.textContent = SPOTS[i].label;
+  box.firstChild.textContent = SPOTS[i].label; box.classList.toggle('flip', SPOTS[i].at[0] > 45);
 };
 aim(0);
 let tour = calm ? 0 : setInterval(() => document.hidden || aim((cur + 1) % SPOTS.length), 2600);
@@ -73,8 +61,8 @@ spots.forEach((s, i) => {
 // ---------- project card ----------
 const card = $('#card');
 const open = p => {
-  card.innerHTML = `<div class="pic">${pic(p, false)}</div><div class="body"><h2 id="cardname">${esc(p.name)}</h2>
-    <p class="tech">${p.tech.map(esc).join(', ')}</p><p>${esc(p.blurb)}</p>
+  card.innerHTML = `<div class="pic">${p.img ? `<img class="blur" src="assets/img/${p.img}" alt="">` : ''}${pic(p, false)}</div><div class="body"><h2 id="cardname">${esc(p.name)}</h2>
+    <p>${esc(p.blurb)}</p><p class="tags">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</p>
     <p class="acts">${p.live ? `<a class="btn" href="${esc(p.live)}" target="_blank" rel="noopener">Open it live</a>` : ''}
     <a class="btn${p.live ? ' line' : ''}" href="${esc(p.link)}" target="_blank" rel="noopener">See the code</a>
     <button class="btn line" type="button" data-close>Close</button></p></div>`;
@@ -84,27 +72,46 @@ card.addEventListener('click', e => { if (e.target === card || e.target.closest(
 document.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) open(PROJECTS[b.dataset.p]); });
 const ref = p => `data-p="${PROJECTS.indexOf(p)}"`;
 
+// ---------- the 3D network and background ----------
+const tip = $('#tip'); let net = null, tipFor = null;
+$('#lights').innerHTML = Object.entries(CATS).map(([k, [n, c]]) => `<button type="button" data-c="${k}" aria-pressed="false" style="--c:${c}">${n}</button>`).join('');
+$('#lights').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  $('#lights').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', on && x === b));
+  net?.light(on ? b.dataset.c : null);
+});
+addEventListener('DOMContentLoaded', () => {
+  try {
+    net = Scene.start($('#scene'), { calm, onPick: open, colors: Object.fromEntries(Object.entries(CATS).map(([k, v]) => [k, v[1]])),
+      onHover(p, x, y, links) {
+        tip.classList.toggle('on', !!p); if (!p) { tipFor = null; return; }
+        if (p !== tipFor) { tip.innerHTML = `<div><b>${esc(p.name)}</b><span>${p.tech.map(esc).join(', ')}</span><span>Linked to ${links} other project${links === 1 ? '' : 's'}</span></div>`; tipFor = p; }
+        const low = y < 230; tip.classList.toggle('low', low);
+        tip.style.translate = `${Math.min(innerWidth - 170, Math.max(150, x))}px ${y + (low ? 28 : -28)}px`;
+      } });
+    document.body.classList.add('ready');
+  } catch (err) { console.warn('The 3D background could not start, so a still one is shown.', err); document.body.classList.add('flat'); }
+});
+
 // ---------- selected work ----------
-$('#picks').innerHTML = ['The Girl Who Kept the Light', 'Food Price Ensemble', 'Road Sign Detection (YOLO)', 'Guardian of Milkyway'].map(byName)
-  .map(p => `<button class="pick" type="button" ${ref(p)}><div class="pic">${pic(p)}</div><strong>${esc(p.name)}</strong><span>${esc(p.blurb)}</span></button>`).join('');
+$('#picks').innerHTML = ['Food Price Ensemble', 'Road Sign Detection (YOLO)', 'Dhaka Tesla Pool', 'The Girl Who Kept the Light'].map(byName)
+  .map(p => `<article><div class="pic">${pic(p)}</div><div class="txt"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><p class="tags">${p.tech.map(t => `<span>${esc(t)}</span>`).join('')}</p>
+    <p class="acts">${p.live ? `<a class="btn" href="${esc(p.live)}" target="_blank" rel="noopener">Open it live</a>` : ''}<a class="btn${p.live ? ' line' : ''}" href="${esc(p.link)}" target="_blank" rel="noopener">See the code</a></p></div></article>`).join('');
 
 // ---------- every project ----------
-const CATS = { all: 'All', ml: 'Machine learning', web: 'Web', dotnet: 'C#, .NET and Java', games: 'Games and graphics' };
 const inCat = c => PROJECTS.filter(p => c === 'all' || p.cat === c);
-$('#chips').innerHTML = Object.entries(CATS).map(([k, v]) => `<button type="button" data-c="${k}">${v} (${inCat(k).length})</button>`).join('');
-const peek = b => {
-  $('#list .cur')?.classList.remove('cur'); b.classList.add('cur');
-  $('#peek').innerHTML = pic(PROJECTS[b.dataset.p], false);
-};
-function filter(c) {
+let kind = 'all', full = false;
+$('#chips').innerHTML = [['all', 'All'], ...Object.entries(CATS).map(([k, v]) => [k, v[0]])].map(([k, v]) => `<button type="button" data-c="${k}">${v} <small>${inCat(k).length}</small></button>`).join('');
+function filter(c, all = false) {
+  kind = c; full = all; const list = inCat(c), few = 9;
   document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
-  $('#list').innerHTML = inCat(c).map(p => `<li><button type="button" ${ref(p)}>${pic(p)}<b>${esc(p.name)}</b><span>${p.tech.map(esc).join(', ')}</span></button></li>`).join('');
-  peek($('#list button'));
+  $('#list').innerHTML = (all ? list : list.slice(0, few)).map(p => `<li><button type="button" ${ref(p)}><div class="pic">${pic(p)}</div><b>${esc(p.name)}</b><span>${p.tech.slice(0, 3).map(esc).join(', ')}</span></button></li>`).join('');
+  $('#more').hidden = list.length <= few; $('#more').textContent = all ? 'Show fewer' : `Show all ${list.length}`;
 }
-$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) filter(b.dataset.c); });
-for (const ev of ['pointerover', 'focusin']) $('#list').addEventListener(ev, e => {
-  const b = e.target.closest('button'); if (b && !b.classList.contains('cur')) peek(b);
-});
+const swap = f => document.startViewTransition && !calm ? document.startViewTransition(f) : f();
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) swap(() => filter(b.dataset.c)); });
+$('#more').addEventListener('click', () => { const was = full; filter(kind, !full); if (was) $('#all').scrollIntoView(); });
 filter('all');
 
 // ---------- job match ----------
@@ -160,9 +167,11 @@ $('#tries').insertAdjacentHTML('beforeend', Object.keys(TRIES).map(t => `<button
 $('#tries').addEventListener('click', e => { if (e.target.matches('button')) { $('#job').value = TRIES[e.target.textContent]; show(); } });
 $('#job').value = TRIES['.NET developer']; show();
 
-// ---------- research, skills, education ----------
-$('#papers').innerHTML = PAPERS.map(p => `<li><em>${esc(p.status)}</em><div><h3>${esc(p.title)}</h3><p>${esc(p.venue)}</p>${p.project ? `<button type="button" ${ref(byName(p.project))}>See the related project</button>` : ''}</div></li>`).join('');
-$('#skills').innerHTML = SKILLS.map(s => `<div><dt>${esc(s.group)}</dt><dd>${s.items.map(esc).join(', ')}</dd></div>`).join('');
+// ---------- facts, research, skills, education ----------
+$('#facts').innerHTML = [[EDUCATION[0].score.match(/[\d.]+/)[0], 'CGPA out of 4.00'], [PROJECTS.length, 'projects'], [PAPERS.length, 'research papers, one published by IEEE']]
+  .map(([n, t]) => `<div><dd>${n}</dd><dt>${t}</dt></div>`).join('');
+$('#papers').innerHTML = PAPERS.map(p => `<li><em>${esc(p.status)}</em><h3>${esc(p.title)}</h3><p>${esc(p.venue)}</p>${p.project ? `<button class="btn line" type="button" ${ref(byName(p.project))}>See the related project</button>` : ''}</li>`).join('');
+$('#skills').innerHTML = SKILLS.map(s => `<div><dt>${esc(s.group)}</dt><dd class="tags">${s.items.map(i => `<span>${esc(i)}</span>`).join('')}</dd></div>`).join('');
 $('#edu').innerHTML = EDUCATION.map(e => `<li><img src="${e.logo}" alt="" loading="lazy"><strong>${esc(e.score)}</strong><h3>${esc(e.degree)}, ${esc(e.major)}</h3><p><a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.place)}</a></p><p>${esc(e.years)}</p></li>`).join('');
 
 // ---------- contact ----------
@@ -177,9 +186,9 @@ clock(); setInterval(clock, 15000);
 // ---------- navigation ----------
 const nav = $('.nav'), tabs = [...document.querySelectorAll('.nav nav a')];
 const onScroll = () => {
-  nav.classList.toggle('on', scrollY > innerHeight * .5);
-  let now = null;
-  tabs.forEach(a => { if ($(a.hash).getBoundingClientRect().top < innerHeight * .4) now = a; });
+  nav.classList.toggle('on', scrollY > innerHeight * .7);
+  let now = null, top = -Infinity;
+  tabs.forEach(a => { const t = $(a.hash).getBoundingClientRect().top; if (t < innerHeight * .4 && t > top) { top = t; now = a; } });
   tabs.forEach(a => a === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 };
 addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -207,12 +216,12 @@ function pilot() {
   if (ways.length) dir = ways.sort((a, b) => b.s - a.s)[0].d;
 }
 function draw() {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = (x + y) % 2 ? '#1a2938' : '#0f1a26'; g.fillRect(x * C, y * C, C, C); }
-  g.fillStyle = '#ffcf33'; g.beginPath(); g.arc(food[0] * C + C / 2, food[1] * C + C / 2, C * .34, 0, 7); g.fill();
-  snake.forEach(([x, y], i) => { g.fillStyle = i ? '#95bede' : '#fff'; g.fillRect(x * C + 2, y * C + 2, C - 4, C - 4); });
-  const [x, y] = snake[0]; g.fillStyle = '#0f1a26';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = (x + y) % 2 ? '#101a30' : '#0c1424'; g.fillRect(x * C, y * C, C, C); }
+  g.fillStyle = '#ffb454'; g.beginPath(); g.arc(food[0] * C + C / 2, food[1] * C + C / 2, C * .34, 0, 7); g.fill();
+  snake.forEach(([x, y], i) => { g.fillStyle = i ? `hsl(${212 - Math.min(44, i * 2)} 90% 66%)` : '#ffffff'; g.beginPath(); g.roundRect(x * C + 1.5, y * C + 1.5, C - 3, C - 3, 6); g.fill(); });
+  const [x, y] = snake[0]; g.fillStyle = '#070c18';
   for (const s of [-1, 1]) g.fillRect(x * C + C / 2 + dir[0] * 6 + dir[1] * s * 7 - 2.5, y * C + C / 2 + dir[1] * 6 + dir[0] * s * 7 - 2.5, 5, 5);
-  if (over) { g.fillStyle = '#0f1a26cc'; g.fillRect(0, 0, W * C, H * C); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 46px Archivo, sans-serif'; g.fillText(`You scored ${score}`, W * C / 2, H * C / 2 + 14); }
+  if (over) { g.fillStyle = '#070c18d0'; g.fillRect(0, 0, W * C, H * C); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 44px Geist, sans-serif'; g.fillText(`You scored ${score}`, W * C / 2, H * C / 2 + 14); }
 }
 function end() {
   if (!mine) return reset();

@@ -113,7 +113,12 @@ const Scene = { start(canvas, { onPick, onHover, colors, calm }) {
     W = document.documentElement.clientWidth; H = innerHeight; wide = W > 860;
     const pr = Math.min(devicePixelRatio || 1, sharp); gl.setPixelRatio(pr); gl.setSize(W, H, false); U.px.value = pr; U.asp.value = cam.aspect = W / H; cam.updateProjectionMatrix();
     const half = 10.92, hw = half * W / H; U.fit.value = Math.min(1, hw / 19);
-    home.set(wide ? hw * .405 : 0, wide ? .3 : -half * .175, 0); U.k0.value = wide ? Math.min(1, hw * .5 / 9) : hw * .85 / 9.2; measure();
+    if (wide) { home.set(hw * .405, .3, 0); U.k0.value = Math.min(1, hw * .5 / 9); }
+    else {   // fit the network between the introduction and the note under it
+      const box = hero.getBoundingClientRect().top, a = hero.querySelector('.acts').getBoundingClientRect().bottom - box, b = hero.querySelector('.legend').getBoundingClientRect().top - box, u = half * 2 / H;
+      home.set(0, half - (a + b) / 2 * u, 0); U.k0.value = Math.max(.25, Math.min(hw * .85, (b - a) / 2 * u * 1.02) / 9.2);
+    }
+    measure();
   };
   const where = () => { let v = 0; for (let i = 1; i < stops.length; i++) { const a = stops[i - 1][1], b = Math.max(a + 1, stops[i][0] + H * .1); v += Math.min(1, Math.max(0, (scrollY - a) / (b - a))); } return v; };
   const pick = e => { let best = -1, d = e.pointerType === 'touch' ? 34 : 24; const y = e.clientY; nodes.forEach(n => { const k = Math.hypot(n.at.x - e.clientX, n.at.y - y) + (n.at.z > home.z ? 0 : 8); if (k < d) { d = k; best = n.i; } }); return best; };
@@ -159,7 +164,7 @@ const Scene = { start(canvas, { onPick, onHover, colors, calm }) {
   const loop = now => { if (!live) return; const gap = now - last; if (gap < 250) { seen++; if (gap > 26) slow++; } if (seen >= 60) { if (slow > 35 && sharp > .8) { sharp -= .35; size(); } seen = slow = 0; } frame(now); requestAnimationFrame(loop); };
   const wake = () => { if (document.hidden) live = false; else if (!live) { live = true; last = performance.now(); requestAnimationFrame(loop); } };
   size(); U.s.value = where(); frame(last); wake();
-  addEventListener('resize', () => { size(); frame(last); }); document.addEventListener('visibilitychange', wake);
+  addEventListener('resize', () => { size(); frame(last); }); document.addEventListener('visibilitychange', wake); document.fonts?.ready.then(size);
   new ResizeObserver(measure).observe(document.body);
   return { light: c => { lit = c; paint(); }, gl, frame };
 } };

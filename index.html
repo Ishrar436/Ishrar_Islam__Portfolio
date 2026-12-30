@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -95,13 +95,17 @@
 
   <section class="play band" id="play">
     <div>
-      <h2>Take a break, play Snake</h2>
-      <p>I've written eight games in C# and C++. This is a browser version of one of them. It plays itself until you take over.</p>
+      <h2>Take a break, play a game</h2>
+      <div class="chips" id="games" role="group" aria-label="Choose a game"><button type="button" data-game="run" aria-pressed="true">Dino Run</button><button type="button" data-game="snake" aria-pressed="false">Snake</button></div>
+      <p id="about-game"></p>
       <p class="score">Score <b id="score">0</b> <span>Best <b id="best">0</b></span></p>
       <p><button class="btn" id="start" type="button">Take over</button></p>
-      <p class="hint">Arrow keys or WASD on a keyboard. Swipe on a phone.</p>
+      <p class="hint" id="keys"></p>
     </div>
-    <canvas id="snake" width="640" height="448" tabindex="0" aria-label="Snake game board"></canvas>
+    <div>
+      <canvas class="board" id="run" width="640" height="448" tabindex="0" aria-label="Dino Run game"></canvas>
+      <canvas class="board" id="snake" width="640" height="448" tabindex="0" aria-label="Snake game board" hidden></canvas>
+    </div>
   </section>
 </main>
 
@@ -117,9 +121,10 @@
 
 <dialog id="card" aria-labelledby="cardname"></dialog>
 <noscript><p class="nojs">This page needs JavaScript to list the projects. You can see them all at <a href="https://github.com/Ishrar436">github.com/Ishrar436</a>.</p></noscript>
-<script src="js/data.js"></script>
-<script src="js/main.js"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/runner.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 <script src="js/three.min.js" defer></script>
-<script src="js/scene.js" defer></script>
+<script src="js/scene.js?v=3" defer></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // All the content of the site lives here. Edit this file to change the text.
 
 const LINKS = {
-  "cv": "https://drive.google.com/file/d/1yPUFWU2S6BmMVdjOSqkpQu9mTj-Q9Sgj/view?usp=drivesdk",
+  "cv": "https://drive.google.com/file/d/161_tkuyYiCnvO_5NM8gYXu1wsoOKBENh/view?usp=sharing",
   "email": "ishrar.islam11@gmail.com",
   "phone": "+8801784401836",
   "github": "https://github.com/Ishrar436",

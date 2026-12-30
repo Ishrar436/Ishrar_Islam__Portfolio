@@ -199,7 +199,6 @@ const ratio = Math.min(2, devicePixelRatio || 1);
 cv.width = W * C * ratio; cv.height = H * C * ratio; g.scale(ratio, ratio);
 let snake, dir, turns, food, score, mine = false, over = false, seen = false, timer;
 let best = 0; try { best = +localStorage.snakeBest || 0; } catch {}
-$('#best').textContent = best;
 const hit = (x, y, body = snake) => x < 0 || y < 0 || x >= W || y >= H || body.some(s => s[0] === x && s[1] === y);
 const feed = () => { do food = [Math.random() * W | 0, Math.random() * H | 0]; while (hit(...food)); };
 function reset() { snake = [[6, 7], [5, 7], [4, 7], [3, 7]]; dir = [1, 0]; turns = []; score = 0; over = false; feed(); $('#score').textContent = 0; }
@@ -237,7 +236,7 @@ function step() {
 }
 const run = () => { clearInterval(timer); if (seen && !over && !document.hidden && (mine || !calm)) timer = setInterval(() => { step(); if (over) clearInterval(timer); }, 120); };
 const steer = (x, y) => { if (mine && turns.length < 3) turns.push([x, y]); };
-$('#start').addEventListener('click', () => { reset(); mine = true; seen = true; $('#start').textContent = 'Restart'; cv.classList.add('live'); cv.focus({ preventScroll: true }); cv.scrollIntoView({ block: 'nearest' }); draw(); run(); });
+const playSnake = () => { reset(); mine = true; seen = true; $('#start').textContent = 'Restart'; cv.classList.add('live'); cv.focus({ preventScroll: true }); cv.scrollIntoView({ block: 'nearest' }); draw(); run(); };
 const KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
 addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || !mine || !seen || card.open || e.ctrlKey || e.metaKey || e.target.matches('textarea')) return; e.preventDefault(); steer(...k); });
 let from = null;
@@ -252,5 +251,23 @@ addEventListener('pointerup', () => from = null);
 const look = () => { const r = cv.getBoundingClientRect(), now = r.top < innerHeight && r.bottom > 0; if (now !== seen) { seen = now; run(); } };
 addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
 document.addEventListener('visibilitychange', run);
-reset(); draw(); look();
+
+// ---------- choosing a game ----------
+const INFO = {
+  run: ["My take on the dinosaur game Chrome shows when you're offline. It speeds up as you go, and it plays itself until you take over.", 'Space or up arrow to jump, down arrow to duck. On a phone, tap to jump and swipe down to duck.'],
+  snake: ["I've written eight games in C# and C++. This is a browser version of one of them. It plays itself until you take over.", 'Arrow keys or WASD on a keyboard. Swipe on a phone.'],
+};
+let game = 'run';
+const dino = Runner($('#run'), { calm,
+  onScore(now, top) { if (game === 'run') { $('#score').textContent = now; $('#best').textContent = top; } },
+  onState(s) { if (game === 'run') $('#start').textContent = s === 'play' ? 'Restart' : s === 'over' ? 'Play again' : 'Take over'; } });
+function pick(name) {
+  game = name; $('#run').hidden = name !== 'run'; cv.hidden = name !== 'snake';
+  document.querySelectorAll('#games button').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === name));
+  [$('#about-game').textContent, $('#keys').textContent] = INFO[name]; $('#start').textContent = 'Take over';
+  mine = false; cv.classList.remove('live'); reset(); draw(); $('#best').textContent = best; dino.demo(); look(); run();
+}
+$('#games').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.game !== game) pick(b.dataset.game); });
+$('#start').addEventListener('click', () => game === 'run' ? dino.start() : playSnake());
+pick('run');
 }

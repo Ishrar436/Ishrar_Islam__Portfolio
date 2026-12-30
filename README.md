@@ -11,7 +11,8 @@ Plain HTML, CSS and JavaScript. There is no build step and nothing to install: o
 - A portrait that works like an object detector: each thing it finds opens a part of the site
 - A job matcher: paste a job post to see which skills match and which projects show them. It runs in the browser and sends nothing
 - Every project, with filters and a preview
-- A playable Snake that plays itself until you take over
+- Two games, Dino Run and Snake, that play themselves until you take over
+- A 404 page with Dino Run on it (`404.html`)
 
 ## Changing things
 
